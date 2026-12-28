@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Enums\UserRole;
+use App\Models\User;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +23,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Paginator::useBootstrapFive();
+
+        $abilities = [
+            'view-costs' => [UserRole::Owner],
+            'manage-catalog' => [UserRole::Owner],
+            'receive-stock' => [UserRole::Owner],
+            'adjust-stock' => [UserRole::Owner, UserRole::StockManager],
+            'issue-stock' => [UserRole::Owner, UserRole::Seller],
+        ];
+
+        foreach ($abilities as $ability => $roles) {
+            Gate::define($ability, fn (User $user): bool => in_array($user->role, $roles, true));
+        }
     }
 }

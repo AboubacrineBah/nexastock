@@ -2,32 +2,53 @@
 
 namespace Database\Seeders;
 
+use App\Enums\UserRole;
 use App\Models\Category;
-use App\Models\Product;
 use App\Models\Supplier;
+use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Auth;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $user = User::firstOrCreate(['email' => 'admin@nexastock.test'], ['name' => 'Administrateur NexaStock', 'password' => Hash::make('NexaStock2026!')]);
-        $cosmetics = Category::firstOrCreate(['name' => 'Cosmétiques'], ['description' => 'Produits naturels et soins']);
-        $textile = Category::firstOrCreate(['name' => 'Textile'], ['description' => 'Textiles et créations locales']);
-        $supplier = Supplier::firstOrCreate(['name' => 'Karité & Co'], ['email' => 'contact@karite.test', 'phone' => '+223 70 00 00 00', 'address' => 'Bamako, Mali']);
+        $password = (string) config('nexastock.seed_password');
 
-        $examples = [
-            ['name' => 'Beurre de karité bio', 'sku' => 'KAR-001', 'category_id' => $cosmetics->id, 'quantity' => 24, 'minimum_stock' => 8, 'unit_cost' => 2500, 'unit_price' => 4000],
-            ['name' => 'Huile de baobab', 'sku' => 'HUI-014', 'category_id' => $cosmetics->id, 'quantity' => 6, 'minimum_stock' => 10, 'unit_cost' => 3000, 'unit_price' => 5000],
-            ['name' => 'Foulard bogolan', 'sku' => 'TEX-003', 'category_id' => $textile->id, 'quantity' => 15, 'minimum_stock' => 5, 'unit_cost' => 4500, 'unit_price' => 7500],
+        if (strlen($password) < 12) {
+            throw new RuntimeException('Définissez SEED_PASSWORD (12 caractères minimum) dans .env.');
+        }
+
+        $tenant = Tenant::firstOrCreate(
+            ['slug' => 'pilote-bouake'],
+            ['name' => 'Boutique pilote Pagnes', 'city' => 'Bouaké', 'status' => 'trial', 'trial_ends_at' => now()->addMonths(3)],
+        );
+
+        $accounts = [
+            ['owner@pilote.test', 'Propriétaire', UserRole::Owner],
+            ['stock@pilote.test', 'Gestionnaire', UserRole::StockManager],
+            ['vente@pilote.test', 'Vendeur', UserRole::Seller],
         ];
-        foreach ($examples as $example) {
-            $product = Product::firstOrCreate(['sku' => $example['sku']], $example + ['supplier_id' => $supplier->id, 'unit' => 'unité']);
-            if ($product->movements()->doesntExist() && $product->quantity > 0) {
-                $product->movements()->create(['user_id' => $user->id, 'type' => 'entrée', 'quantity' => $product->quantity, 'reference' => 'Stock initial de démonstration', 'occurred_at' => now()]);
+
+        foreach ($accounts as [$email, $name, $role]) {
+            $user = User::firstWhere('email', $email) ?? new User;
+
+            if (! $user->exists) {
+                $user->forceFill(compact('email', 'name', 'role', 'password') + ['tenant_id' => $tenant->id])->save();
             }
         }
+
+        // Le scope boutique exige un utilisateur courant.
+        Auth::setUser(User::where('email', 'owner@pilote.test')->firstOrFail());
+
+        foreach (['Wax', 'Uniwax', 'Woodin', 'Hitarget', 'Bazin'] as $brand) {
+            Category::firstOrCreate(['name' => $brand]);
+        }
+
+        Supplier::firstOrCreate(['name' => 'Grossiste Abidjan (démo)'], ['address' => 'Abidjan']);
+
+        Auth::forgetUser();
     }
 }

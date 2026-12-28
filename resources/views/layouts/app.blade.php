@@ -7,11 +7,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Tableau de bord') · NexaStock</title>
     <link rel="icon" href="{{ asset('logo-mark.svg') }}" type="image/svg+xml">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link
-        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:wght@500;600;700&display=swap"
-        rel="stylesheet">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         :root {
             --green: #155b45;
@@ -396,7 +392,7 @@
             .brand>span,
             .nav-label,
             .side-link .nav-text,
-            .account>div:last-child {
+            .account>.flex-grow-1 {
                 display: none
             }
 
@@ -463,7 +459,6 @@
             }
         }
     </style>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
 
@@ -479,20 +474,20 @@
             <a class="side-link {{ request()->routeIs('articles.*') ? 'active' : '' }}"
                 href="{{ route('articles.index') }}"><span class="glyph"><i class="bi bi-box-seam"
                         aria-hidden="true"></i></span><span class="nav-text">Articles</span></a>
-            <a class="side-link {{ request()->routeIs('categories.*') ? 'active' : '' }}"
+            @can('manage-catalog')<a class="side-link {{ request()->routeIs('categories.*') ? 'active' : '' }}"
                 href="{{ route('categories.index') }}"><span class="glyph"><i class="bi bi-list"
-                        aria-hidden="true"></i></span><span class="nav-text">Catégories</span></a>
+                        aria-hidden="true"></i></span><span class="nav-text">Catégories</span></a>@endcan
             <a class="side-link {{ request()->routeIs('mouvements.*') ? 'active' : '' }}"
                 href="{{ route('mouvements.index') }}"><span class="glyph"><i class="bi bi-arrow-left-right"
                         aria-hidden="true"></i></span><span class="nav-text">Mouvements</span></a>
-            <a class="side-link {{ request()->routeIs('fournisseurs.*') ? 'active' : '' }}"
+            @can('manage-catalog')<a class="side-link {{ request()->routeIs('fournisseurs.*') ? 'active' : '' }}"
                 href="{{ route('fournisseurs.index') }}"><span class="glyph"><i class="bi bi-truck"
-                        aria-hidden="true"></i></span><span class="nav-text">Fournisseurs</span></a>
-            <a class="side-link {{ request()->routeIs('rapports') ? 'active' : '' }}" href="{{ route('rapports') }}"><span
+                        aria-hidden="true"></i></span><span class="nav-text">Fournisseurs</span></a>@endcan
+            @can('view-costs')<a class="side-link {{ request()->routeIs('rapports') ? 'active' : '' }}" href="{{ route('rapports') }}"><span
                     class="glyph"><i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i></span><span
-                    class="nav-text">Rapports</span></a>
+                    class="nav-text">Rapports</span></a>@endcan
             <div class="account"><span class="avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
-                <div class="flex-grow-1"><strong>{{ auth()->user()->name }}</strong><small>Administrateur</small></div>
+                <div class="flex-grow-1"><strong>{{ auth()->user()->name }}</strong><small>{{ auth()->user()->role->label() }}</small></div>
                 <form method="post" action="{{ route('logout') }}">@csrf<button class="btn btn-danger btn-sm"
                         title="Se déconnecter"><i class="bi bi-box-arrow-left" aria-hidden="true"></i></button></form>
             </div>
@@ -514,7 +509,6 @@
     @else
         @yield('guest-content')
     @endauth
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
     @stack('scripts')
 </body>
 
