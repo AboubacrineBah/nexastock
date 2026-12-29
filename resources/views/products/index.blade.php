@@ -6,7 +6,7 @@
             <div class="eyebrow">GESTION DU CATALOGUE</div>
             <h1 class="page-title">Articles</h1>
             <p class="subtitle">Consultez et gérez vos produits et niveaux de stock.</p>
-        </div><a class="btn btn-brand" href="{{ route('articles.create') }}"><i class="bi bi-plus-circle" aria-hidden="true"></i> Nouvel article</a>
+        </div>@can('manage-catalog')<a class="btn btn-brand" href="{{ route('articles.create') }}"><i class="bi bi-plus-circle" aria-hidden="true"></i> Nouvel article</a>@endcan
     </div>
     <section class="panel">
         <div class="panel-head">
@@ -38,10 +38,10 @@
                                 {{ $product->unit }}</span></td>
                         <td>{{ $product->minimum_stock }}</td>
                         <td>{{ number_format((float) $product->unit_price, 0, ',', ' ') }} F</td>
-                        <td><a class="btn btn-sm btn-soft" href="{{ route('articles.edit', $product) }}">Modifier</a></td>
+                        <td>@can('manage-catalog')<a class="btn btn-sm btn-soft" href="{{ route('articles.edit', $product) }}">Modifier</a>@endcan</td>
                 </tr>@empty<tr>
-                        <td colspan="7" class="text-center text-secondary py-5">Aucun article trouvé. <a
-                                href="{{ route('articles.create') }}">Créer un article</a></td>
+                        <td colspan="7" class="text-center text-secondary py-5">Aucun article trouvé. @can('manage-catalog')<a
+                                href="{{ route('articles.create') }}">Créer un article</a>@endcan</td>
                     </tr>@endforelse
                 </tbody>
             </table>

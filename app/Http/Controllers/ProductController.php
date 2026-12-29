@@ -7,6 +7,8 @@ use App\Models\Product;
 use App\Models\Supplier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ProductController extends Controller
@@ -25,10 +27,14 @@ class ProductController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $product = Product::create($this->validated($request));
-        if ($product->quantity > 0) {
-            $product->movements()->create(['user_id' => $request->user()->id, 'type' => 'entrée', 'quantity' => $product->quantity, 'reference' => 'Stock initial', 'occurred_at' => now()]);
-        }
+        $data = $this->validated($request);
+
+        DB::transaction(function () use ($data, $request): void {
+            $product = Product::create($data);
+            if ($product->quantity > 0) {
+                $product->movements()->create(['user_id' => $request->user()->id, 'type' => 'entrée', 'quantity' => $product->quantity, 'reference' => 'Stock initial', 'occurred_at' => now()]);
+            }
+        });
 
         return redirect()->route('articles.index')->with('success', 'Article ajouté au catalogue.');
     }
@@ -54,9 +60,11 @@ class ProductController extends Controller
 
     private function validated(Request $request, ?Product $product = null): array
     {
+        $tenantId = $request->user()->tenant_id;
+
         return $request->validate([
-            'name' => ['required', 'string', 'max:255'], 'sku' => ['required', 'string', 'max:255', 'unique:products,sku'.($product ? ','.$product->id : '')],
-            'category_id' => ['nullable', 'exists:categories,id'], 'supplier_id' => ['nullable', 'exists:suppliers,id'],
+            'name' => ['required', 'string', 'max:255'], 'sku' => ['required', 'string', 'max:255', Rule::unique('products', 'sku')->where('tenant_id', $tenantId)->ignore($product)],
+            'category_id' => ['nullable', Rule::exists('categories', 'id')->where('tenant_id', $tenantId)], 'supplier_id' => ['nullable', Rule::exists('suppliers', 'id')->where('tenant_id', $tenantId)],
             'quantity' => [$product ? 'sometimes' : 'required', 'integer', 'min:0'], 'minimum_stock' => ['required', 'integer', 'min:0'],
             'unit_cost' => ['required', 'numeric', 'min:0'], 'unit_price' => ['required', 'numeric', 'min:0'],
             'unit' => ['required', 'string', 'max:30'], 'description' => ['nullable', 'string'],

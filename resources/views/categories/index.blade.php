@@ -6,8 +6,8 @@
             <div class="eyebrow">ORGANISATION DU CATALOGUE</div>
             <h1 class="page-title">Catégories</h1>
             <p class="subtitle">Classez vos articles pour retrouver rapidement vos produits.</p>
-        </div><a class="btn btn-brand" href="{{ route('categories.create') }}"><i class="bi bi-plus-circle"
-                aria-hidden="true"></i> Nouvelle catégorie</a>
+        </div>@can('manage-catalog')<a class="btn btn-brand" href="{{ route('categories.create') }}"><i class="bi bi-plus-circle"
+                aria-hidden="true"></i> Nouvelle catégorie</a>@endcan
     </div>
     <section class="panel">
         <div class="panel-head">
@@ -29,7 +29,7 @@
                             <td class="item-name">{{ $category->name }}</td>
                             <td>{{ $category->description ?: '—' }}</td>
                             <td>{{ $category->products_count }}</td>
-                            <td><a class="btn btn-sm btn-soft" href="{{ route('categories.edit', $category) }}">Modifier</a>
+                            <td>@can('manage-catalog')<a class="btn btn-sm btn-soft" href="{{ route('categories.edit', $category) }}">Modifier</a>@endcan
                             </td>
                         </tr>
                     @empty

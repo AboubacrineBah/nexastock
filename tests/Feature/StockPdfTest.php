@@ -19,7 +19,7 @@ class StockPdfTest extends TestCase
 
     public function test_authenticated_users_can_download_a_pdf_containing_the_stock_report(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->owner()->create());
 
         Product::create([
             'name' => 'Produit test',

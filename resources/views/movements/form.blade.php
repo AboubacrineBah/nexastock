@@ -16,9 +16,15 @@
                 <div class="col-md-6">
                     <label class="form-label" for="type">Type de mouvement *</label>
                     <select class="form-select" id="type" name="type" required>
-                        <option value="entrée" @selected(old('type') === 'entrée')>Entrée</option>
-                        <option value="sortie" @selected(old('type') === 'sortie')>Sortie</option>
-                        <option value="ajustement" @selected(old('type') === 'ajustement')>Ajustement au stock compté</option>
+                        @can('receive-stock')
+                            <option value="entrée" @selected(old('type') === 'entrée')>Entrée</option>
+                        @endcan
+                        @can('issue-stock')
+                            <option value="sortie" @selected(old('type') === 'sortie')>Sortie</option>
+                        @endcan
+                        @can('adjust-stock')
+                            <option value="ajustement" @selected(old('type') === 'ajustement')>Ajustement au stock compté</option>
+                        @endcan
                     </select>
                 </div>
                 <div class="col-md-6">
@@ -34,7 +40,7 @@
                 </div>
                 <div class="col-md-6">
                     <label class="form-label" for="quantity">Quantité *</label>
-                    <input class="form-control" type="number" min="1" id="quantity" name="quantity"
+                    <input class="form-control" type="number" min="0" id="quantity" name="quantity"
                         value="{{ old('quantity') }}" required>
                     <div class="form-text">Pour un ajustement, saisissez le nouveau stock compté.</div>
                     @error('quantity')

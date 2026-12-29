@@ -31,14 +31,13 @@ Application de gestion de stock bâtie avec Laravel 13, Blade, Bootstrap 5.3 et 
 6. Générez la clé avec `php artisan key:generate`.
 7. Préparez les tables et les données de démonstration avec `php artisan migrate --seed`.
 8. Démarrez le serveur depuis la racine du projet avec `php artisan serve`.
-9. Ouvrez `http://127.0.0.1:8000` et connectez-vous avec le compte de démonstration indiqué ci-dessous.
+9. Ouvrez `http://127.0.0.1:8000` et connectez-vous avec le compte créé par le seeder (ci-dessous).
 
-### Identifiants de démonstration
+### Comptes de démonstration
 
-- E-mail : `admin@nexastock.test`
-- Mot de passe : `NexaStock2026!`
+Définissez `SEED_PASSWORD` (12 caractères minimum) dans `.env`, puis lancez `php artisan migrate:fresh --seed` (base jetable uniquement). Comptes : `owner@pilote.test`, `stock@pilote.test`, `vente@pilote.test`.
 
-Ces identifiants sont réservés à l’installation locale de démonstration. Changez le mot de passe avant tout usage réel.
+Puis `npm ci && npm run build`.
 
 ## Accès avec Apache via `htdocs`
 

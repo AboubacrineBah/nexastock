@@ -9,8 +9,8 @@
                 {{ $product->supplier?->name ?? 'Sans fournisseur' }}
             </p>
         </div>
-        <div class="d-flex gap-2"><a class="btn btn-soft" href="{{ route('articles.index') }}">Retour</a><a
-                class="btn btn-brand" href="{{ route('articles.edit', $product) }}">Modifier l’article</a></div>
+        <div class="d-flex gap-2"><a class="btn btn-soft" href="{{ route('articles.index') }}">Retour</a>@can('manage-catalog')<a
+                class="btn btn-brand" href="{{ route('articles.edit', $product) }}">Modifier l’article</a>@endcan</div>
     </div>
     <div class="row g-3 mb-4">
         <div class="col-md-4">
@@ -20,14 +20,14 @@
                 <div class="hint">Seuil minimum : {{ $product->minimum_stock }}</div>
             </div>
         </div>
-        <div class="col-md-4">
+        @can('view-costs')<div class="col-md-4">
             <div class="panel stat-card">
                 <div class="label">Coût d’achat</div>
                 <div class="value">{{ number_format((float) $product->unit_cost, 0, ',', ' ') }} F</div>
                 <div class="hint">{{ number_format($product->quantity * (float) $product->unit_cost, 0, ',', ' ') }} F de
                     valeur en stock</div>
             </div>
-        </div>
+        </div>@endcan
         <div class="col-md-4">
             <div class="panel stat-card">
                 <div class="label">Prix de vente</div>

@@ -6,7 +6,7 @@
             <div class="eyebrow">PARTENAIRES</div>
             <h1 class="page-title">Fournisseurs</h1>
             <p class="subtitle">Centralisez les contacts et les articles de vos fournisseurs.</p>
-        </div><a class="btn btn-brand" href="{{ route('fournisseurs.create') }}"><i class="bi bi-plus-circle" aria-hidden="true"></i> Nouveau fournisseur</a>
+        </div>@can('manage-catalog')<a class="btn btn-brand" href="{{ route('fournisseurs.create') }}"><i class="bi bi-plus-circle" aria-hidden="true"></i> Nouveau fournisseur</a>@endcan
     </div>
     <section class="panel">
         <div class="panel-head">
@@ -31,7 +31,7 @@
                         <td>{{ $supplier->email ?? '—' }}</td>
                         <td>{{ $supplier->phone ?? '—' }}</td>
                         <td>{{ $supplier->products_count }}</td>
-                        <td><a class="btn btn-sm btn-soft" href="{{ route('fournisseurs.edit', $supplier) }}">Modifier</a>
+                        <td>@can('manage-catalog')<a class="btn btn-sm btn-soft" href="{{ route('fournisseurs.edit', $supplier) }}">Modifier</a>@endcan
                         </td>
                 </tr>@empty<tr>
                         <td colspan="5" class="text-center text-secondary py-5">Aucun fournisseur enregistré.</td>

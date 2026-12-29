@@ -7,6 +7,8 @@ use App\Models\StockMovement;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -26,7 +28,13 @@ class StockMovementController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $request->validate(['product_id' => ['required', 'exists:products,id'], 'type' => ['required', 'in:entrée,sortie,ajustement'], 'quantity' => ['required', 'integer', 'min:1'], 'reference' => ['nullable', 'string', 'max:255'], 'notes' => ['nullable', 'string'], 'occurred_at' => ['required', 'date']]);
+        $data = $request->validate(['product_id' => ['required', Rule::exists('products', 'id')->where('tenant_id', $request->user()->tenant_id)], 'type' => ['required', 'in:entrée,sortie,ajustement'], 'quantity' => ['required', 'integer', $request->input('type') === 'ajustement' ? 'min:0' : 'min:1'], 'reference' => ['nullable', 'string', 'max:255'], 'notes' => ['nullable', 'string'], 'occurred_at' => ['required', 'date']]);
+        Gate::authorize(match ($data['type']) {
+            'entrée' => 'receive-stock',
+            'sortie' => 'issue-stock',
+            'ajustement' => 'adjust-stock',
+        });
+
         DB::transaction(function () use ($data, $request) {
             $product = Product::lockForUpdate()->findOrFail($data['product_id']);
             $next = match ($data['type']) {

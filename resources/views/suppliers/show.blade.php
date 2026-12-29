@@ -8,8 +8,8 @@
             <p class="subtitle">{{ $supplier->email ?? 'E-mail non renseigné' }} ·
                 {{ $supplier->phone ?? 'Téléphone non renseigné' }}</p>
         </div>
-        <div class="d-flex gap-2"><a class="btn btn-soft" href="{{ route('fournisseurs.index') }}">Retour</a><a
-                class="btn btn-brand" href="{{ route('fournisseurs.edit', $supplier) }}">Modifier</a></div>
+        <div class="d-flex gap-2"><a class="btn btn-soft" href="{{ route('fournisseurs.index') }}">Retour</a>@can('manage-catalog')<a
+                class="btn btn-brand" href="{{ route('fournisseurs.edit', $supplier) }}">Modifier</a>@endcan</div>
     </div>
     <section class="panel">
         <div class="panel-head">
