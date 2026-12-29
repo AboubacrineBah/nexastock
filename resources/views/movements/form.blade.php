@@ -41,7 +41,7 @@
                 <div class="col-md-6">
                     <label class="form-label" for="quantity">Quantité *</label>
                     <input class="form-control" type="number" min="0" id="quantity" name="quantity"
-                        value="{{ old('quantity', 0) }}" required>
+                        value="{{ old('quantity') }}" required>
                     <div class="form-text">Pour un ajustement, saisissez le nouveau stock compté.</div>
                     @error('quantity')
                         <div class="text-danger small">{{ $message }}</div>
