@@ -1,0 +1,4 @@
+@php /** @var bool $showProduct */ @endphp
+<section class="panel"><div class="table-responsive"><table class="table"><thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Article</th><th scope="col">Balles</th><th scope="col">Détail (pièces)</th><th scope="col">Total (pièces)</th><th scope="col">Par</th></tr></thead><tbody>
+@forelse($movements as $movement)<tr><td>{{ $movement->created_at->format('d/m/Y H:i') }}</td><td>{{ $movement->label() }}<span class="item-sub">{{ $movement->notes }}</span></td><td>{{ $showProduct ? $movement->product->name : '' }}</td><td>{{ $movement->delta_sealed_bales ? sprintf('%+d × %d', $movement->delta_sealed_bales, $movement->pieces_per_bale) : '—' }}</td><td>{{ $movement->delta_loose_half_pieces / 2 }}</td><td>{{ $movement->delta_half_pieces / 2 }}</td><td>{{ $movement->user->name }}</td></tr>@empty<tr><td colspan="7">Aucun mouvement.</td></tr>@endforelse
+</tbody></table></div></section>

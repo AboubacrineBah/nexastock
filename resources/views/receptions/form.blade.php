@@ -1,0 +1,14 @@
+@extends('layouts.app')
+@section('title', 'Nouvelle réception')
+@section('content')
+<div class="page-head"><h1 class="page-title">Nouvelle réception</h1></div>
+<form class="panel form-panel" method="post" action="{{ route('receptions.store') }}">@csrf<input type="hidden" name="client_uuid" value="{{ $uuid }}">
+<div class="row g-3"><div class="col-md-6"><label class="form-label" for="supplier_id">Fournisseur</label><select class="form-select" id="supplier_id" name="supplier_id" required>@foreach($suppliers as $supplier)<option value="{{ $supplier->id }}" @selected(old('supplier_id') == $supplier->id)>{{ $supplier->name }}</option>@endforeach</select></div>
+<div class="col-md-6"><label class="form-label" for="received_on">Date de réception</label><input class="form-control" id="received_on" name="received_on" value="{{ old('received_on', now()->toDateString()) }}" type="date" required></div><div class="col-md-4"><label class="form-label" for="transport_xof">Transport (F)</label><input class="form-control" id="transport_xof" name="transport_xof" value="{{ old('transport_xof', 0) }}" type="number" min="0" required></div><div class="col-md-4"><label class="form-label" for="truck_xof">Car / camion (F)</label><input class="form-control" id="truck_xof" name="truck_xof" value="{{ old('truck_xof', 0) }}" type="number" min="0" required></div><div class="col-md-4"><label class="form-label" for="handling_xof">Manutention (F)</label><input class="form-control" id="handling_xof" name="handling_xof" value="{{ old('handling_xof', 0) }}" type="number" min="0" required></div></div>
+@for($i = 0; $i < 5; $i++)<fieldset class="row g-2 mt-3"><legend class="h6">Ligne {{ $i + 1 }}</legend>
+<div class="col-md-5"><select class="form-select" name="lines[{{ $i }}][product_id]" aria-label="Article"><option value="">— Article —</option>@foreach($products as $product)<option value="{{ $product->id }}" @selected(old("lines.$i.product_id") == $product->id)>{{ $product->brand->name }} · {{ $product->name }}</option>@endforeach</select></div>
+<div class="col-4 col-md-2"><label class="form-label" for="bales_{{ $i }}">Balles</label><input class="form-control" id="bales_{{ $i }}" type="number" min="1" name="lines[{{ $i }}][bales]" value="{{ old("lines.$i.bales") }}"></div>
+<div class="col-4 col-md-2"><label class="form-label" for="pieces_per_bale_{{ $i }}">Pièces / balle</label><input class="form-control" id="pieces_per_bale_{{ $i }}" type="number" min="1" name="lines[{{ $i }}][pieces_per_bale]" value="{{ old("lines.$i.pieces_per_bale", 50) }}"></div>
+<div class="col-4 col-md-3"><label class="form-label" for="bale_price_xof_{{ $i }}">Prix / balle (F)</label><input class="form-control" id="bale_price_xof_{{ $i }}" type="number" min="0" name="lines[{{ $i }}][bale_price_xof]" value="{{ old("lines.$i.bale_price_xof") }}"></div></fieldset>@endfor
+<button class="btn btn-brand mt-3">Valider la réception</button></form>
+@endsection

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Brand;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,15 +22,8 @@ class StockPdfTest extends TestCase
     {
         $this->actingAs(User::factory()->owner()->create());
 
-        Product::create([
-            'name' => 'Produit test',
-            'sku' => 'TEST-001',
-            'quantity' => 8,
-            'minimum_stock' => 3,
-            'unit_cost' => 1250,
-            'unit_price' => 1500,
-            'unit' => 'pièce',
-        ]);
+        $brand = Brand::create(['name' => 'Wax']);
+        Product::create(['brand_id' => $brand->id, 'name' => 'Produit test', 'sku' => 'TEST-001', 'price_bale_xof' => 200000, 'price_piece_xof' => 4500, 'price_half_piece_xof' => 2500]);
 
         $this->get(route('rapports.stock.pdf'))
             ->assertOk()
