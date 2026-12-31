@@ -28,7 +28,7 @@ class SupplierController extends Controller
 
     public function show(Supplier $fournisseur): View
     {
-        return view('suppliers.show', ['supplier' => $fournisseur->load('receptions')]);
+        return view('suppliers.show', ['supplier' => $fournisseur->load('receptions.payments')]);
     }
 
     public function edit(Supplier $fournisseur): View

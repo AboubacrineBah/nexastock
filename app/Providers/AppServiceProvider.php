@@ -30,7 +30,9 @@ class AppServiceProvider extends ServiceProvider
             'manage-catalog' => [UserRole::Owner],
             'receive-stock' => [UserRole::Owner],
             'adjust-stock' => [UserRole::Owner, UserRole::StockManager],
-            'issue-stock' => [UserRole::Owner, UserRole::Seller],
+            'issue-stock' => [UserRole::Owner],
+            'sell' => [UserRole::Owner, UserRole::Seller],
+            'cancel-operations' => [UserRole::Owner],
         ];
 
         foreach ($abilities as $ability => $roles) {

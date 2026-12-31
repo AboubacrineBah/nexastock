@@ -16,7 +16,7 @@ class ReceptionController extends Controller
 {
     public function index(): View
     {
-        return view('receptions.index', ['receptions' => Reception::with('supplier')->latest('id')->paginate(15)]);
+        return view('receptions.index', ['receptions' => Reception::with(['supplier', 'payments'])->latest('id')->paginate(15)]);
     }
 
     public function create(): View
@@ -58,6 +58,13 @@ class ReceptionController extends Controller
 
     public function show(Reception $reception): View
     {
-        return view('receptions.show', ['reception' => $reception->load(['supplier', 'lines.product'])]);
+        return view('receptions.show', ['reception' => $reception->load(['supplier', 'lines.product', 'payments'])]);
+    }
+
+    public function cancel(Request $request, Reception $reception, StockService $stock): RedirectResponse
+    {
+        $stock->cancelReception($request->user(), $reception->id);
+
+        return back()->with('success', 'Réception annulée.');
     }
 }

@@ -11,9 +11,9 @@ class Reception extends Model
 {
     use BelongsToTenant;
 
-    protected $fillable = ['supplier_id', 'created_by', 'number', 'client_uuid', 'received_on', 'transport_xof', 'truck_xof', 'handling_xof', 'goods_total_xof'];
+    protected $fillable = ['supplier_id', 'created_by', 'number', 'client_uuid', 'received_on', 'transport_xof', 'truck_xof', 'handling_xof', 'goods_total_xof', 'cancelled_at', 'cancelled_by'];
 
-    protected $casts = ['received_on' => 'date'];
+    protected $casts = ['received_on' => 'date', 'cancelled_at' => 'datetime'];
 
     public function supplier(): BelongsTo
     {
@@ -23,6 +23,21 @@ class Reception extends Model
     public function lines(): HasMany
     {
         return $this->hasMany(ReceptionLine::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(SupplierPayment::class);
+    }
+
+    public function paid(): int
+    {
+        return (int) $this->payments->whereNull('voided_at')->sum('amount_xof');
+    }
+
+    public function balance(): int
+    {
+        return $this->cancelled_at ? 0 : $this->goods_total_xof - $this->paid();
     }
 
     public function fees(): int

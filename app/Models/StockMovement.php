@@ -10,7 +10,7 @@ class StockMovement extends Model
 {
     use BelongsToTenant;
 
-    protected $fillable = ['product_id', 'user_id', 'reception_id', 'type', 'pieces_per_bale', 'delta_sealed_bales', 'delta_loose_half_pieces', 'delta_half_pieces', 'delta_value_xof', 'notes'];
+    protected $fillable = ['product_id', 'user_id', 'reception_id', 'sale_id', 'type', 'pieces_per_bale', 'delta_sealed_bales', 'delta_loose_half_pieces', 'delta_half_pieces', 'delta_value_xof', 'notes'];
 
     public function product(): BelongsTo
     {
@@ -28,6 +28,8 @@ class StockMovement extends Model
             'initial' => 'Stock initial',
             'reception' => 'Réception',
             'sortie' => 'Sortie',
+            'vente' => 'Vente',
+            'annulation' => 'Annulation',
             'ouverture' => 'Ouverture de balle',
             default => 'Ajustement',
         };

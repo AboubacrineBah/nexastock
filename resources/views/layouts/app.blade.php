@@ -474,6 +474,8 @@
             <a class="side-link {{ request()->routeIs('articles.*') ? 'active' : '' }}"
                 href="{{ route('articles.index') }}"><span class="glyph"><i class="bi bi-box-seam"
                         aria-hidden="true"></i></span><span class="nav-text">Articles</span></a>
+            @can('sell')<a class="side-link {{ request()->routeIs('ventes.*') ? 'active' : '' }}" href="{{ route('ventes.index') }}" aria-label="Ventes"><span class="glyph"><i class="bi bi-cart3" aria-hidden="true"></i></span><span class="nav-text">Ventes</span></a>@endcan
+            @can('sell')<a class="side-link {{ request()->routeIs('clientes.*') ? 'active' : '' }}" href="{{ route('clientes.index') }}" aria-label="Clientes"><span class="glyph"><i class="bi bi-people" aria-hidden="true"></i></span><span class="nav-text">Clientes</span></a>@endcan
             @can('manage-catalog')<a class="side-link {{ request()->routeIs('marques.*') ? 'active' : '' }}" href="{{ route('marques.index') }}" aria-label="Marques"><span class="glyph"><i class="bi bi-tags" aria-hidden="true"></i></span><span class="nav-text">Marques</span></a>@endcan
             @can('receive-stock')<a class="side-link {{ request()->routeIs('receptions.*') ? 'active' : '' }}" href="{{ route('receptions.index') }}" aria-label="Réceptions"><span class="glyph"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i></span><span class="nav-text">Réceptions</span></a>@endcan
             <a class="side-link {{ request()->routeIs('mouvements.*') ? 'active' : '' }}"
