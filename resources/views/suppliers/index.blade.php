@@ -19,7 +19,7 @@
                         <th>FOURNISSEUR</th>
                         <th>CONTACT</th>
                         <th>TÉLÉPHONE</th>
-                        <th>ARTICLES</th>
+                        <th>RÉCEPTIONS</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -30,7 +30,7 @@
                                 class="item-sub">{{ $supplier->address ?? 'Adresse non renseignée' }}</span></td>
                         <td>{{ $supplier->email ?? '—' }}</td>
                         <td>{{ $supplier->phone ?? '—' }}</td>
-                        <td>{{ $supplier->products_count }}</td>
+                        <td>{{ $supplier->receptions_count }}</td>
                         <td>@can('manage-catalog')<a class="btn btn-sm btn-soft" href="{{ route('fournisseurs.edit', $supplier) }}">Modifier</a>@endcan
                         </td>
                 </tr>@empty<tr>

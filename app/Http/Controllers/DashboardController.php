@@ -4,42 +4,48 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\StockMovement;
-use App\Models\Supplier;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
     public function __invoke(): View
     {
+        $products = $this->products();
+
         return view('dashboard', [
-            'productCount' => Product::count(),
-            'lowStockCount' => Product::whereColumn('quantity', '<=', 'minimum_stock')->count(),
-            'stockValue' => Product::select(DB::raw('COALESCE(SUM(quantity * unit_cost), 0) as total'))->value('total'),
-            'supplierCount' => Supplier::count(),
-            'movements' => StockMovement::with(['product', 'user'])->latest('occurred_at')->limit(8)->get(),
-            'lowStockProducts' => Product::with('category')->whereColumn('quantity', '<=', 'minimum_stock')->orderBy('quantity')->limit(6)->get(),
+            'productCount' => $products->count(),
+            'lowStock' => $products->filter->isLowStock(),
+            'stockValue' => (int) $products->sum('stock_value_xof'),
+            'movements' => StockMovement::with(['product', 'user'])->latest('id')->limit(8)->get(),
         ]);
     }
 
     public function reports(): View
     {
-        return view('reports', [
-            'products' => Product::with('category')->orderBy('quantity')->get(),
-            'movementCount' => StockMovement::count(),
-            'stockValue' => Product::select(DB::raw('COALESCE(SUM(quantity * unit_cost), 0) as total'))->value('total'),
-        ]);
+        return view('reports', $this->report());
     }
 
     public function stockPdf(): Response
     {
-        $products = Product::with('category')->orderBy('quantity')->get();
-        $stockValue = Product::select(DB::raw('COALESCE(SUM(quantity * unit_cost), 0) as total'))->value('total');
-
-        return Pdf::loadView('reports.stock-pdf', compact('products', 'stockValue'))
+        return Pdf::loadView('reports.stock-pdf', $this->report())
             ->setPaper('a4', 'landscape')
             ->download('etat-stock-'.now()->format('Y-m-d').'.pdf');
+    }
+
+    /** @return Collection<int, Product> */
+    private function products(): Collection
+    {
+        return Product::with(['brand', 'baleStocks'])->orderBy('name')->get();
+    }
+
+    /** @return array{products: Collection<int, Product>, stockValue: int} */
+    private function report(): array
+    {
+        $products = $this->products();
+
+        return ['products' => $products, 'stockValue' => (int) $products->sum('stock_value_xof')];
     }
 }

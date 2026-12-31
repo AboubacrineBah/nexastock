@@ -2,7 +2,7 @@
 
 namespace Tests\Browser;
 
-use App\Models\Category;
+use App\Models\Brand;
 use App\Models\Product;
 use App\Models\Supplier;
 use Laravel\Dusk\Browser;
@@ -15,13 +15,13 @@ class CaptureDashboardTest extends DuskTestCase
         $email = env('DUSK_EMAIL');
         $password = env('DUSK_PASSWORD');
         $product = Product::query()->first();
-        $category = Category::query()->first();
+        $brand = Brand::query()->first();
         $supplier = Supplier::query()->first();
 
         $this->assertNotEmpty($email, 'DUSK_EMAIL doit être défini dans .env.dusk.local.');
         $this->assertNotEmpty($password, 'DUSK_PASSWORD doit être défini dans .env.dusk.local.');
         $this->assertNotNull($product, 'Aucun article trouvé. Exécutez php artisan migrate --seed.');
-        $this->assertNotNull($category, 'Aucune catégorie trouvée. Exécutez php artisan migrate --seed.');
+        $this->assertNotNull($brand, 'Aucune marque trouvée. Exécutez php artisan migrate --seed.');
         $this->assertNotNull($supplier, 'Aucun fournisseur trouvé. Exécutez php artisan migrate --seed.');
 
         $pages = [
@@ -30,9 +30,7 @@ class CaptureDashboardTest extends DuskTestCase
             'articles-create' => route('articles.create', [], false),
             'article-show' => route('articles.show', $product, false),
             'article-edit' => route('articles.edit', $product, false),
-            'categories-index' => route('categories.index', [], false),
-            'categories-create' => route('categories.create', [], false),
-            'category-edit' => route('categories.edit', $category, false),
+            'brands-index' => route('marques.index', [], false),
             'suppliers-index' => route('fournisseurs.index', [], false),
             'suppliers-create' => route('fournisseurs.create', [], false),
             'supplier-show' => route('fournisseurs.show', $supplier, false),

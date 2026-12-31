@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Brand;
 use App\Models\Product;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -18,13 +19,21 @@ class TenancyAndRolesTest extends TestCase
     private function product(User $user, string $sku = 'WAX-1'): Product
     {
         $this->actingAs($user);
+        $brand = Brand::firstOrCreate(['name' => 'Wax']);
+        $product = Product::create(['brand_id' => $brand->id, 'name' => 'Wax secret', 'sku' => $sku, 'price_bale_xof' => 200000, 'price_piece_xof' => 4500, 'price_half_piece_xof' => 2500]);
+        $product->forceFill(['loose_half_pieces' => 10, 'stock_value_xof' => 7777])->save();
 
-        return Product::create(['name' => 'Wax secret', 'sku' => $sku, 'quantity' => 5, 'minimum_stock' => 1, 'unit_cost' => 7777, 'unit_price' => 9000, 'unit' => 'pièce']);
+        return $product;
     }
 
-    private function movement(Product $product, string $type, int $quantity): array
+    private function exit(Product $product): array
     {
-        return ['product_id' => $product->id, 'type' => $type, 'quantity' => $quantity, 'occurred_at' => now()->toDateTimeString()];
+        return ['type' => 'sortie', 'product_id' => $product->id, 'packaging' => 'piece', 'quantity' => 1];
+    }
+
+    private function counting(Product $product): array
+    {
+        return ['type' => 'ajustement', 'product_id' => $product->id, 'pieces_per_bale' => 50, 'bales' => 0, 'loose_pieces' => 0];
     }
 
     public function test_a_tenant_never_reads_or_writes_another_tenants_product(): void
@@ -35,8 +44,8 @@ class TenancyAndRolesTest extends TestCase
         $this->actingAs($intruder)->get(route('articles.show', $product))->assertNotFound();
         $this->get(route('articles.edit', $product))->assertNotFound();
         $this->get(route('articles.index'))->assertDontSee('Wax secret');
-        $this->post(route('mouvements.store'), $this->movement($product, 'sortie', 1))->assertSessionHasErrors('product_id');
-        $this->assertSame(5, (int) DB::table('products')->value('quantity'));
+        $this->post(route('mouvements.store'), $this->exit($product))->assertSessionHasErrors('product_id');
+        $this->assertSame(10, (int) DB::table('products')->value('loose_half_pieces'));
     }
 
     public function test_the_same_sku_is_allowed_in_two_tenants(): void
@@ -62,7 +71,7 @@ class TenancyAndRolesTest extends TestCase
 
         $this->expectException(QueryException::class);
 
-        DB::table('stock_movements')->insert(['tenant_id' => $intruder->tenant_id, 'product_id' => $product->id, 'user_id' => $intruder->id, 'type' => 'entrée', 'quantity' => 1, 'occurred_at' => now()]);
+        DB::table('stock_movements')->insert(['tenant_id' => $intruder->tenant_id, 'product_id' => $product->id, 'user_id' => $intruder->id, 'type' => 'sortie', 'delta_half_pieces' => -1]);
     }
 
     public function test_costs_and_catalogue_are_reserved_to_the_owner(): void
@@ -71,15 +80,13 @@ class TenancyAndRolesTest extends TestCase
         $product = $this->product($owner);
         $seller = User::factory()->create(['tenant_id' => $owner->tenant_id]);
 
-        $this->get(route('articles.show', $product))->assertSee('Coût d’achat');
+        $this->get(route('articles.show', $product))->assertSee('Valeur au coût');
 
-        $this->actingAs($seller)->get(route('articles.show', $product))->assertOk()->assertDontSee('Coût d’achat')->assertDontSee('7 777');
+        $this->actingAs($seller)->get(route('articles.show', $product))->assertOk()->assertDontSee('Valeur au coût')->assertDontSee('7 777');
         $this->get(route('dashboard'))->assertOk()->assertDontSee('Valeur du stock');
-        $this->get(route('articles.create'))->assertForbidden();
-        $this->get(route('articles.edit', $product))->assertForbidden();
-        $this->get(route('rapports'))->assertForbidden();
-        $this->get(route('rapports.stock.pdf'))->assertForbidden();
-        $this->get(route('fournisseurs.index'))->assertForbidden();
+        foreach (['articles.create', 'marques.index', 'receptions.index', 'receptions.create', 'rapports', 'rapports.stock.pdf', 'fournisseurs.index'] as $route) {
+            $this->get(route($route))->assertForbidden();
+        }
     }
 
     public function test_each_role_only_records_its_own_movement_types(): void
@@ -89,12 +96,12 @@ class TenancyAndRolesTest extends TestCase
         $manager = User::factory()->stockManager()->create(['tenant_id' => $owner->tenant_id]);
         $seller = User::factory()->create(['tenant_id' => $owner->tenant_id]);
 
-        $this->actingAs($seller)->post(route('mouvements.store'), $this->movement($product, 'entrée', 1))->assertForbidden();
-        $this->post(route('mouvements.store'), $this->movement($product, 'ajustement', 1))->assertForbidden();
-        $this->actingAs($manager)->post(route('mouvements.store'), $this->movement($product, 'sortie', 1))->assertForbidden();
-        $this->post(route('mouvements.store'), $this->movement($product, 'ajustement', 0))->assertSessionHasNoErrors();
+        $this->actingAs($seller)->post(route('mouvements.store'), $this->counting($product))->assertForbidden();
+        $this->post(route('mouvements.store'), ['type' => 'initial'])->assertForbidden();
+        $this->actingAs($manager)->post(route('mouvements.store'), $this->exit($product))->assertForbidden();
+        $this->post(route('mouvements.store'), $this->counting($product))->assertSessionHasNoErrors();
 
-        $this->assertSame(0, (int) DB::table('products')->value('quantity'));
+        $this->assertSame(0, (int) DB::table('products')->value('loose_half_pieces'));
     }
 
     public function test_a_disabled_account_is_logged_out(): void
@@ -125,6 +132,6 @@ class TenancyAndRolesTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $this->assertSame(3, User::count());
-        $this->assertSame(5, DB::table('categories')->count());
+        $this->assertSame(5, DB::table('brands')->count());
     }
 }

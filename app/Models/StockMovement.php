@@ -10,9 +10,7 @@ class StockMovement extends Model
 {
     use BelongsToTenant;
 
-    protected $fillable = ['product_id', 'user_id', 'type', 'quantity', 'reference', 'notes', 'occurred_at'];
-
-    protected $casts = ['occurred_at' => 'datetime'];
+    protected $fillable = ['product_id', 'user_id', 'reception_id', 'type', 'pieces_per_bale', 'delta_sealed_bales', 'delta_loose_half_pieces', 'delta_half_pieces', 'delta_value_xof', 'notes'];
 
     public function product(): BelongsTo
     {
@@ -22,5 +20,16 @@ class StockMovement extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function label(): string
+    {
+        return match ($this->type) {
+            'initial' => 'Stock initial',
+            'reception' => 'Réception',
+            'sortie' => 'Sortie',
+            'ouverture' => 'Ouverture de balle',
+            default => 'Ajustement',
+        };
     }
 }

@@ -12,8 +12,8 @@ class Supplier extends Model
 
     protected $fillable = ['name', 'email', 'phone', 'address'];
 
-    public function products(): HasMany
+    public function receptions(): HasMany
     {
-        return $this->hasMany(Product::class);
+        return $this->hasMany(Reception::class);
     }
 }

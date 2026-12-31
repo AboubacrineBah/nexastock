@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\UserRole;
-use App\Models\Category;
+use App\Models\Brand;
 use App\Models\Supplier;
 use App\Models\Tenant;
 use App\Models\User;
@@ -44,7 +44,7 @@ class DatabaseSeeder extends Seeder
         Auth::setUser(User::where('email', 'owner@pilote.test')->firstOrFail());
 
         foreach (['Wax', 'Uniwax', 'Woodin', 'Hitarget', 'Bazin'] as $brand) {
-            Category::firstOrCreate(['name' => $brand]);
+            Brand::firstOrCreate(['name' => $brand]);
         }
 
         Supplier::firstOrCreate(['name' => 'Grossiste Abidjan (démo)'], ['address' => 'Abidjan']);

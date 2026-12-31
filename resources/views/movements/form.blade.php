@@ -1,71 +1,9 @@
 @extends('layouts.app')
 @section('title', 'Nouveau mouvement')
 @section('content')
-    <div class="page-head">
-        <div>
-            <div class="eyebrow">GESTION DU STOCK</div>
-            <h1 class="page-title">Enregistrer un mouvement</h1>
-            <p class="subtitle">Le stock sera recalculé dès validation.</p>
-        </div>
-        <a class="btn btn-soft" href="{{ route('mouvements.index') }}">← Retour à l’historique</a>
-    </div>
-    <div class="form-shell">
-        <form class="panel form-panel" method="post" action="{{ route('mouvements.store') }}">
-            @csrf
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="form-label" for="type">Type de mouvement *</label>
-                    <select class="form-select" id="type" name="type" required>
-                        @can('receive-stock')
-                            <option value="entrée" @selected(old('type') === 'entrée')>Entrée</option>
-                        @endcan
-                        @can('issue-stock')
-                            <option value="sortie" @selected(old('type') === 'sortie')>Sortie</option>
-                        @endcan
-                        @can('adjust-stock')
-                            <option value="ajustement" @selected(old('type') === 'ajustement')>Ajustement au stock compté</option>
-                        @endcan
-                    </select>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="product_id">Article *</label>
-                    <select class="form-select" id="product_id" name="product_id" required>
-                        <option value="">Sélectionner un article</option>
-                        @foreach($products as $product)
-                            <option value="{{ $product->id }}" @selected(old('product_id') == $product->id)>{{ $product->name }} ·
-                                {{ $product->sku }} (stock : {{ $product->quantity }})
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="quantity">Quantité *</label>
-                    <input class="form-control" type="number" min="0" id="quantity" name="quantity"
-                        value="{{ old('quantity') }}" required>
-                    <div class="form-text">Pour un ajustement, saisissez le nouveau stock compté.</div>
-                    @error('quantity')
-                        <div class="text-danger small">{{ $message }}</div>
-                    @enderror
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="occurred_at">Date et heure *</label>
-                    <input class="form-control" type="datetime-local" id="occurred_at" name="occurred_at"
-                        value="{{ old('occurred_at', now()->format('Y-m-d\TH:i')) }}" required>
-                </div>
-                <div class="col-12">
-                    <label class="form-label" for="reference">Référence</label>
-                    <input class="form-control" id="reference" name="reference" value="{{ old('reference') }}"
-                        placeholder="Ex. facture ou bon de livraison">
-                </div>
-                <div class="col-12">
-                    <label class="form-label" for="notes">Notes</label>
-                    <textarea class="form-control" id="notes" name="notes" rows="3">{{ old('notes') }}</textarea>
-                </div>
-            </div>
-            <div class="d-flex justify-content-end gap-2 mt-4">
-                <a class="btn btn-light" href="{{ route('mouvements.index') }}">Annuler</a>
-                <button class="btn btn-brand">Enregistrer le mouvement</button>
-            </div>
-        </form>
-    </div>
+<div class="page-head"><h1 class="page-title">Nouveau mouvement</h1></div>
+@can('issue-stock')<section class="panel form-panel mb-3"><h2 class="h5">Sortie</h2><form method="post" action="{{ route('mouvements.store') }}">@csrf<input type="hidden" name="type" value="sortie"><div class="row g-3"><div class="col-12"><label class="form-label" for="sortie_product_id">Article</label><select class="form-select" id="sortie_product_id" name="product_id" required>@foreach($products as $product)<option value="{{ $product->id }}" @selected(old('product_id') == $product->id)>{{ $product->brand->name }} · {{ $product->name }} — {{ $product->stockLabel() }}</option>@endforeach</select></div><div class="col-md-4"><label class="form-label" for="sortie_packaging">Conditionnement</label><select class="form-select" id="sortie_packaging" name="packaging"><option value="piece">Pièce</option><option value="half_piece">Demi-pièce</option><option value="bale">Balle</option></select></div><div class="col-md-4"><label class="form-label" for="sortie_quantity">Quantité</label><input class="form-control" id="sortie_quantity" name="quantity" value="{{ old('quantity', '') }}" type="number" min="1" required></div><div class="col-md-4"><label class="form-label" for="sortie_pieces_per_bale">Taille de balle (si plusieurs)</label><input class="form-control" id="sortie_pieces_per_bale" name="pieces_per_bale" value="{{ old('pieces_per_bale', '') }}" type="number" min="1"></div><div class="col-12"><label class="form-label" for="sortie_notes">Note</label><input class="form-control" id="sortie_notes" name="notes" maxlength="255"></div></div><button class="btn btn-brand mt-3">Enregistrer</button></form></section>@endcan
+@can('adjust-stock')<section class="panel form-panel mb-3"><h2 class="h5">Ajustement (comptage)</h2><form method="post" action="{{ route('mouvements.store') }}">@csrf<input type="hidden" name="type" value="ajustement"><div class="row g-3"><div class="col-12"><label class="form-label" for="ajustement_product_id">Article</label><select class="form-select" id="ajustement_product_id" name="product_id" required>@foreach($products as $product)<option value="{{ $product->id }}" @selected(old('product_id') == $product->id)>{{ $product->brand->name }} · {{ $product->name }} — {{ $product->stockLabel() }}</option>@endforeach</select></div><div class="col-md-4"><label class="form-label" for="ajustement_pieces_per_bale">Pièces par balle</label><input class="form-control" id="ajustement_pieces_per_bale" name="pieces_per_bale" value="{{ old('pieces_per_bale', 50) }}" type="number" min="1" required></div><div class="col-md-4"><label class="form-label" for="ajustement_bales">Balles fermées comptées</label><input class="form-control" id="ajustement_bales" name="bales" value="{{ old('bales', '') }}" type="number" min="0" required></div><div class="col-md-4"><label class="form-label" for="ajustement_loose_pieces">Pièces au détail comptées (ex. 12.5)</label><input class="form-control" id="ajustement_loose_pieces" name="loose_pieces" value="{{ old('loose_pieces', '') }}" type="number" min="0" step="0.5" required></div><div class="col-12"><label class="form-label" for="ajustement_notes">Note</label><input class="form-control" id="ajustement_notes" name="notes" maxlength="255"></div></div><button class="btn btn-brand mt-3">Enregistrer</button></form></section>@endcan
+@can('receive-stock')<section class="panel form-panel mb-3"><h2 class="h5">Stock initial (déjà en boutique)</h2><form method="post" action="{{ route('mouvements.store') }}">@csrf<input type="hidden" name="type" value="initial"><div class="row g-3"><div class="col-12"><label class="form-label" for="initial_product_id">Article</label><select class="form-select" id="initial_product_id" name="product_id" required>@foreach($products as $product)<option value="{{ $product->id }}" @selected(old('product_id') == $product->id)>{{ $product->brand->name }} · {{ $product->name }} — {{ $product->stockLabel() }}</option>@endforeach</select></div><div class="col-md-4"><label class="form-label" for="initial_pieces_per_bale">Pièces par balle</label><input class="form-control" id="initial_pieces_per_bale" name="pieces_per_bale" value="{{ old('pieces_per_bale', 50) }}" type="number" min="1" required></div><div class="col-md-4"><label class="form-label" for="initial_bales">Balles fermées comptées</label><input class="form-control" id="initial_bales" name="bales" value="{{ old('bales', '') }}" type="number" min="0" required></div><div class="col-md-4"><label class="form-label" for="initial_loose_pieces">Pièces au détail comptées (ex. 12.5)</label><input class="form-control" id="initial_loose_pieces" name="loose_pieces" value="{{ old('loose_pieces', '') }}" type="number" min="0" step="0.5" required></div><div class="col-md-4"><label class="form-label" for="initial_stock_value">Valeur d’achat totale (F)</label><input class="form-control" id="initial_stock_value" name="stock_value" value="{{ old('stock_value', '') }}" type="number" min="0" required></div><div class="col-12"><label class="form-label" for="initial_notes">Note</label><input class="form-control" id="initial_notes" name="notes" maxlength="255"></div></div><button class="btn btn-brand mt-3">Enregistrer</button></form></section>@endcan
+
 @endsection

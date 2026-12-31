@@ -474,9 +474,8 @@
             <a class="side-link {{ request()->routeIs('articles.*') ? 'active' : '' }}"
                 href="{{ route('articles.index') }}"><span class="glyph"><i class="bi bi-box-seam"
                         aria-hidden="true"></i></span><span class="nav-text">Articles</span></a>
-            @can('manage-catalog')<a class="side-link {{ request()->routeIs('categories.*') ? 'active' : '' }}"
-                href="{{ route('categories.index') }}"><span class="glyph"><i class="bi bi-list"
-                        aria-hidden="true"></i></span><span class="nav-text">Catégories</span></a>@endcan
+            @can('manage-catalog')<a class="side-link {{ request()->routeIs('marques.*') ? 'active' : '' }}" href="{{ route('marques.index') }}" aria-label="Marques"><span class="glyph"><i class="bi bi-tags" aria-hidden="true"></i></span><span class="nav-text">Marques</span></a>@endcan
+            @can('receive-stock')<a class="side-link {{ request()->routeIs('receptions.*') ? 'active' : '' }}" href="{{ route('receptions.index') }}" aria-label="Réceptions"><span class="glyph"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i></span><span class="nav-text">Réceptions</span></a>@endcan
             <a class="side-link {{ request()->routeIs('mouvements.*') ? 'active' : '' }}"
                 href="{{ route('mouvements.index') }}"><span class="glyph"><i class="bi bi-arrow-left-right"
                         aria-hidden="true"></i></span><span class="nav-text">Mouvements</span></a>
@@ -502,7 +501,7 @@
                 @if(session('success'))
                 <div class="alert alert-success">{{ session('success') }}</div>@endif
                 @if($errors->any())
-                <div class="alert alert-danger">Veuillez corriger les champs signalés.</div>@endif
+                <div class="alert alert-danger" role="alert"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
                 @yield('content')
             </main>
         </div>
