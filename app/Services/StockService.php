@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Product;
 use App\Models\Reception;
+use App\Models\StockMovement;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -82,10 +83,14 @@ class StockService
         }, 3);
     }
 
-    /** Sortie par balle, pièce ou demi-pièce ; ouvre des balles si le détail manque. */
-    public function issue(User $user, int $productId, string $packaging, int $quantity, ?int $ppb, ?string $notes = null): void
+    /**
+     * Sortie par balle, pièce ou demi-pièce ; ouvre des balles si le détail manque.
+     *
+     * @return array{half_pieces:int, cogs_xof:int, pieces_per_bale:?int}
+     */
+    public function issue(User $user, int $productId, string $packaging, int $quantity, ?int $ppb, ?string $notes = null, ?int $saleId = null): array
     {
-        DB::transaction(function () use ($user, $productId, $packaging, $quantity, $ppb, $notes): void {
+        return DB::transaction(function () use ($user, $productId, $packaging, $quantity, $ppb, $notes, $saleId): array {
             $product = $this->lock($productId);
             $stocks = $product->baleStocks()->where('sealed_bales', '>', 0)->orderBy('pieces_per_bale')->get();
 
@@ -99,9 +104,9 @@ class StockService
                 }
 
                 $half = $quantity * $ppb * 2;
-                $this->remove($product, $user, $half, $ppb, $quantity, 0, $notes);
+                $cost = $this->remove($product, $user, $half, $ppb, $quantity, 0, $notes, $saleId);
 
-                return;
+                return ['half_pieces' => $half, 'cogs_xof' => $cost, 'pieces_per_bale' => $ppb];
             }
 
             $half = $packaging === 'piece' ? $quantity * 2 : $quantity;
@@ -117,7 +122,9 @@ class StockService
                 }
             }
 
-            $this->remove($product, $user, $half, 0, 0, $half, $notes);
+            $cost = $this->remove($product, $user, $half, 0, 0, $half, $notes, $saleId);
+
+            return ['half_pieces' => $half, 'cogs_xof' => $cost, 'pieces_per_bale' => null];
         }, 3);
     }
 
@@ -137,6 +144,47 @@ class StockService
         }, 3);
     }
 
+    /** Remet en stock une ligne de vente annulée, à son coût d’origine. */
+    public function restore(User $user, int $productId, int $ppb, int $bales, int $looseHalf, int $value, int $saleId): void
+    {
+        $this->add($this->lock($productId), $user, 'annulation', $ppb, $bales, $looseHalf, $value, null, null, $saleId);
+    }
+
+    /** Annulation possible seulement si rien n’a bougé sur ses articles depuis. */
+    public function cancelReception(User $user, int $receptionId): void
+    {
+        DB::transaction(function () use ($user, $receptionId): void {
+            Tenant::whereKey($user->tenant_id)->lockForUpdate()->firstOrFail();
+            $reception = Reception::with('payments')->findOrFail($receptionId);
+            $fail = fn (string $message) => throw ValidationException::withMessages(['reception' => $message]);
+
+            if ($reception->cancelled_at) {
+                $fail('Cette réception est déjà annulée.');
+            }
+            if ($reception->paid() > 0) {
+                $fail('Annulez d’abord les règlements fournisseur.');
+            }
+
+            $movements = StockMovement::where('reception_id', $reception->id)->orderBy('product_id')->get();
+            $products = [];
+
+            foreach ($movements->pluck('product_id')->unique() as $id) {
+                $products[$id] = $this->lock($id);
+                $last = $movements->where('product_id', $id)->max('id');
+
+                if ($products[$id]->movements()->where('id', '>', $last)->exists()) {
+                    $fail("Le stock de « {$products[$id]->name} » a bougé depuis : utilisez un ajustement.");
+                }
+            }
+
+            foreach ($movements as $m) {
+                $this->add($products[$m->product_id], $user, 'annulation', $m->pieces_per_bale, -$m->delta_sealed_bales, 0, -$m->delta_value_xof, null, $reception->id);
+            }
+
+            $reception->update(['cancelled_at' => now(), 'cancelled_by' => $user->id]);
+        }, 3);
+    }
+
     public function costOf(Product $product, int $half): int
     {
         return $this->share($product->stock_value_xof, $half, $product->totalHalfPieces());
@@ -152,12 +200,15 @@ class StockService
         return Product::lockForUpdate()->findOrFail($productId);
     }
 
-    private function remove(Product $product, User $user, int $half, int $ppb, int $bales, int $loose, ?string $notes): void
+    private function remove(Product $product, User $user, int $half, int $ppb, int $bales, int $loose, ?string $notes, ?int $saleId): int
     {
-        $this->add($product, $user, 'sortie', $ppb, -$bales, -$loose, -$this->costOf($product, $half), $notes);
+        $cost = $this->costOf($product, $half);
+        $this->add($product, $user, $saleId ? 'vente' : 'sortie', $ppb, -$bales, -$loose, -$cost, $notes, null, $saleId);
+
+        return $cost;
     }
 
-    private function add(Product $product, User $user, string $type, int $ppb, int $dBales, int $dLoose, int $dValue, ?string $notes = null, ?int $receptionId = null): void
+    private function add(Product $product, User $user, string $type, int $ppb, int $dBales, int $dLoose, int $dValue, ?string $notes = null, ?int $receptionId = null, ?int $saleId = null): void
     {
         if ($dBales !== 0) {
             $stock = $product->baleStocks()->firstOrNew(['pieces_per_bale' => $ppb]);
@@ -174,6 +225,7 @@ class StockService
         $product->movements()->create([
             'user_id' => $user->id,
             'reception_id' => $receptionId,
+            'sale_id' => $saleId,
             'type' => $type,
             'pieces_per_bale' => $ppb,
             'delta_sealed_bales' => $dBales,

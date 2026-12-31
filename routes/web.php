@@ -2,9 +2,12 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BrandController;
+use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReceptionController;
+use App\Http\Controllers\SaleController;
 use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\SupplierController;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +29,20 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('can:receive-stock')->group(function () {
         Route::resource('receptions', ReceptionController::class)->only(['index', 'create', 'store', 'show']);
+    });
+
+    Route::middleware('can:sell')->group(function () {
+        Route::resource('ventes', SaleController::class)->only(['index', 'create', 'store', 'show'])->parameters(['ventes' => 'sale']);
+        Route::post('/ventes/{sale}/paiements', [PaymentController::class, 'sale'])->name('ventes.paiements');
+        Route::get('/ventes/{sale}/ticket', [SaleController::class, 'ticket'])->name('ventes.ticket');
+        Route::get('/ventes/{sale}/bon-livraison', [SaleController::class, 'delivery'])->name('ventes.bl');
+        Route::resource('clientes', CustomerController::class)->only(['index', 'show'])->parameters(['clientes' => 'customer']);
+    });
+    Route::middleware('can:cancel-operations')->group(function () {
+        Route::post('/ventes/{sale}/annuler', [SaleController::class, 'cancel'])->name('ventes.annuler');
+        Route::post('/receptions/{reception}/annuler', [ReceptionController::class, 'cancel'])->name('receptions.annuler');
+        Route::post('/receptions/{reception}/paiements', [PaymentController::class, 'reception'])->name('receptions.paiements');
+        Route::post('/paiements/{kind}/{id}/annuler', [PaymentController::class, 'void'])->whereIn('kind', ['client', 'fournisseur'])->whereNumber('id')->name('paiements.annuler');
     });
 
     Route::get('/mouvements', [StockMovementController::class, 'index'])->name('mouvements.index');
